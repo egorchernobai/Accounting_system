@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Замена ПК{% endblock %}
+{% block content %}
+
+<h2>Замена ПК</h2>
+
+<form method="post">
+
+  <!-- Сотрудник и офис (заблокированы) -->
+  <input type="text" class="form-control" value="{{ employee.fcs }}" disabled>
+  <input type="text" class="form-control" value="Офис {{ office.number }}" disabled>
+
+  <!-- Сборка -->
+  <select name="assemble_id" class="form-select">
+    {% for a in assemblies %}
+      <option value="{{ a.id }}" {% if a.id == pc.assemble_id %}selected{% endif %}>
+        {{ a.company }}
+      </option>
+    {% endfor %}
+  </select>
+
+  <!-- Серийный номер -->
+  <input type="text" name="serial_number" class="form-control" value="{{ pc.serial_number }}">
+
+  <!-- Дата покупки -->
+  <input type="date" name="purchase_date" class="form-control" value="{{ pc.purchase_date }}">
+
+  <button type="submit" class="btn btn-primary mt-3">Заменить ПК</button>
+</form>
+
+<script>
+document.getElementById('replace-form').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  const data = Object.fromEntries(new FormData(e.target));
+
+  await fetch('/api/pcs/{{ pc.id }}/replace', {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(data)
+  });
+
+  window.location.href = '/pcs';
+});
+</script>
+
+{% endblock %}

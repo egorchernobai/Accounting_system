@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Создать ПК{% endblock %}
+{% block content %}
+
+<h2>Создать ПК из сборки</h2>
+
+<form id="pc-form">
+
+
+  <!-- Сборка -->
+  <div class="mb-3">
+    <label class="form-label">Сборка</label>
+    <select class="form-select" name="assemble_id" required>
+      {% for a in assemblies %}
+        <option value="{{ a.id }}">{{ a.company }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <!-- Сотрудник -->
+  <div class="mb-3">
+    <label class="form-label">Сотрудник</label>
+    <select class="form-select" name="employee_id">
+      <option value="">— не назначен —</option>
+      {% for e in employees %}
+        <option value="{{ e.id }}">{{ e.fcs }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <!-- Офис -->
+  <div class="mb-3">
+    <label class="form-label">Кабинет</label>
+    <select class="form-select" name="office_id">
+      <option value="">— не выбран —</option>
+      {% for o in offices %}
+        <option value="{{ o.id }}">Кабинет {{ o.number }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <!-- Остальные поля -->
+  
+
+
+
+  <div class="mb-3">
+    <label class="form-label">Дата покупки</label>
+    <input type="date" class="form-control" name="purchase_date">
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Цена</label>
+    <input type="number" class="form-control" name="price">
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Серийный номер</label>
+    <input type="text" class="form-control" name="serial_number">
+  </div>
+
+  <button type="submit" class="btn btn-success">Создать</button>
+</form>
+
+<script>
+document.getElementById('pc-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const formData = Object.fromEntries(new FormData(e.target));
+
+  await fetch('/api/pc', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(formData)
+  });
+
+  window.location.href = '/pcs';
+});
+</script>
+
+{% endblock %}

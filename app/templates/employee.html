@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% block title %}Сотрудники{% endblock %}
+{% block content %}
+<h1>Сотрудники</h1>
+
+<!-- Фильтры: Филиал → Отдел → Офис -->
+<div class="row mb-3">
+  <div class="col">
+    <select id="filter-branch" class="form-select">
+      <option value="">Все филиалы</option>
+    </select>
+  </div>
+  <div class="col">
+    <select id="filter-department" class="form-select" disabled>
+      <option value="">Все отделы</option>
+    </select>
+  </div>
+  <div class="col">
+    <select id="filter-office" class="form-select" disabled>
+      <option value="">Все кабинеты</option>
+    </select>
+  </div>
+</div>
+
+<!-- Таблица сотрудников -->
+<table class="table table-striped">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>ФИО</th>
+      <th>Должность</th>
+      <th>Филиал</th>
+      <th>Отдел</th>
+      <th>Кабинет</th>
+      <th>Действия</th>
+    </tr>
+  </thead>
+  <tbody id="employee-table-body"></tbody>
+</table>
+
+<!-- Форма добавления сотрудника -->
+<h3>Добавить сотрудника</h3>
+<form id="employee-form">
+  <input type="text" id="fcs" placeholder="ФИО" required>
+  <input type="text" id="post" placeholder="Должность" required>
+  <button type="submit" class="btn btn-primary">Добавить</button>
+</form>
+
+<script>
+async function fetchBranches() {
+  const res = await fetch('/api/branches');
+  const branches = await res.json();
+  const select = document.getElementById('filter-branch');
+  branches.forEach(b => {
+    const opt = document.createElement('option');
+    opt.value = b.id;
+    opt.textContent = b.name;
+    select.appendChild(opt);
+  });
+}
+
+async function fetchDepartments(branch_id=null) {
+  const select = document.getElementById('filter-department');
+  select.innerHTML = '<option value="">Все отделы</option>';
+  document.getElementById('filter-office').innerHTML = '<option value="">Все кабинеты</option>';
+  document.getElementById('filter-office').disabled = true;
+
+  if (!branch_id) {
+    select.disabled = true;
+    return;
+  }
+
+  const res = await fetch('/api/departments?branch_id=' + branch_id);
+  const depts = await res.json();
+  depts.forEach(d => {
+    const opt = document.createElement('option');
+    opt.value = d.id;
+    opt.textContent = d.name;
+    select.appendChild(opt);
+  });
+  select.disabled = false;
+}
+
+async function fetchOffices(department_id=null) {
+  const select = document.getElementById('filter-office');
+  select.innerHTML = '<option value="">Все кабинеты</option>';
+
+  if (!department_id) {
+    select.disabled = true;
+    return;
+  }
+
+  const res = await fetch('/api/offices?department_id=' + department_id);
+  const offices = await res.json();
+  offices.forEach(o => {
+    const opt = document.createElement('option');
+    opt.value = o.id;
+    opt.textContent = o.number;
+    select.appendChild(opt);
+  });
+  select.disabled = false;
+}
+
+async function fetchEmployees() {
+  const branch_id = document.getElementById('filter-branch').value;
+  const department_id = document.getElementById('filter-department').value;
+  const office_id = document.getElementById('filter-office').value;
+
+  let url = '/api/employees?';
+  if(branch_id) url += 'branch_id=' + branch_id + '&';
+  if(department_id) url += 'department_id=' + department_id + '&';
+  if(office_id) url += 'office_id=' + office_id;
+
+  const res = await fetch(url);
+  const data = await res.json();
+  const tbody = document.getElementById('employee-table-body');
+  tbody.innerHTML = '';
+  data.forEach(emp => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${emp.id}</td>
+      <td>${emp.fcs}</td>
+      <td>${emp.post}</td>
+      <td>${emp.branch_name}</td>
+      <td>${emp.department_name}</td>
+      <td>${emp.office_number}</td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="deleteEmployee(${emp.id})">Удалить</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+document.getElementById('filter-branch').addEventListener('change', async () => {
+  const branch_id = document.getElementById('filter-branch').value;
+  await fetchDepartments(branch_id);
+  fetchEmployees();
+});
+
+document.getElementById('filter-department').addEventListener('change', async () => {
+  const department_id = document.getElementById('filter-department').value;
+  await fetchOffices(department_id);
+  fetchEmployees();
+});
+
+document.getElementById('filter-office').addEventListener('change', fetchEmployees);
+
+// Добавление нового сотрудника
+document.getElementById('employee-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const fcs = document.getElementById('fcs').value;
+  const post = document.getElementById('post').value;
+
+  // Используем текущий выбранный офис
+  const office_id = document.getElementById('filter-office').value;
+  if(!office_id) {
+    alert('Сначала выберите кабинет через фильтры!');
+    return;
+  }
+
+  await fetch('/api/employees', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({fcs, post, office_id})
+  });
+
+  document.getElementById('fcs').value = '';
+  document.getElementById('post').value = '';
+  fetchEmployees();
+});
+
+// Удаление сотрудника
+async function deleteEmployee(id) {
+  if(!confirm('Вы уверены, что хотите удалить этого сотрудника?')) return;
+
+  await fetch('/api/employees/' + id, {
+    method: 'DELETE'
+  });
+
+  fetchEmployees();
+}
+
+// Инициализация страницы
+async function init() {
+  await fetchBranches();
+  fetchEmployees();
+}
+
+init();
+</script>
+{% endblock %}

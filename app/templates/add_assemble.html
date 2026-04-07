@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}Создание сборки{% endblock %}
+{% block content %}
+<h1>Создание сборки из существующих комплектующих</h1>
+
+<form id="assemble-form">
+  <div class="mb-3">
+    <label>Процессор (CPU)</label>
+    <select id="cpu_id" class="form-select" required></select>
+  </div>
+
+  <div class="mb-3">
+    <label>Материнская плата (Motherboard)</label>
+    <select id="motherboard_id" class="form-select" required></select>
+  </div>
+
+  <div class="mb-3">
+    <label>Оперативная память (RAM)</label>
+    <select id="ram_id" class="form-select" required></select>
+  </div>
+
+  <div class="mb-3">
+    <label>Видеокарта (GPU)</label>
+    <select id="gpu_id" class="form-select" required></select>
+  </div>
+
+  <div class="mb-3">
+    <label>Жёсткий диск / SSD (ROM)</label>
+    <select id="rom_id" class="form-select" required></select>
+  </div>
+
+  <div class="mb-3">
+    <label>Блок питания (Power Unit)</label>
+    <select id="power_unit_id" class="form-select" required></select>
+  </div>
+
+  <div class="mb-3">
+    <label>Кулер</label>
+    <select id="cooler_id" class="form-select" required></select>
+  </div>
+
+  <div class="mb-3">
+    <label>Вентиляторы (Fans)</label>
+    <select id="fan_id" class="form-select" required></select>
+  </div>
+
+  <button type="submit" class="btn btn-primary">Создать сборку</button>
+</form>
+
+<script>
+async function fetchComponents() {
+  const [cpus, motherboards, rams, gpus, roms, powerUnits, coolers, fans] = await Promise.all([
+    fetch('/api/cpu').then(r=>r.json()),
+    fetch('/api/motherboard').then(r=>r.json()),
+    fetch('/api/ram').then(r=>r.json()),
+    fetch('/api/gpu').then(r=>r.json()),
+    fetch('/api/rom').then(r=>r.json()),
+    fetch('/api/power_unit').then(r=>r.json()),
+    fetch('/api/cooler').then(r=>r.json()),
+    fetch('/api/fan').then(r=>r.json())
+  ]);
+
+  const fillSelect = (selectId, items) => {
+    const select = document.getElementById(selectId);
+    select.innerHTML = '';
+    items.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = item.model || item.manufacturer;
+      select.appendChild(opt);
+    });
+  }
+
+  fillSelect('cpu_id', cpus);
+  fillSelect('motherboard_id', motherboards);
+  fillSelect('ram_id', rams);
+  fillSelect('gpu_id', gpus);
+  fillSelect('rom_id', roms);
+  fillSelect('power_unit_id', powerUnits);
+  fillSelect('cooler_id', coolers);
+  fillSelect('fan_id', fans);
+}
+
+document.getElementById('assemble-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const data = {
+    cpu_id: document.getElementById('cpu_id').value,
+    motherboard_id: document.getElementById('motherboard_id').value,
+    ram_id: document.getElementById('ram_id').value,
+    gpu_id: document.getElementById('gpu_id').value,
+    rom_id: document.getElementById('rom_id').value,
+    power_unit_id: document.getElementById('power_unit_id').value,
+    cooler_id: document.getElementById('cooler_id').value,
+    fan_id: document.getElementById('fan_id').value
+  };
+  const res = await fetch('/api/assemble', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(data)
+  });
+  const assemble = await res.json();
+  alert('Сборка создана с ID: ' + assemble.id);
+});
+
+fetchComponents();
+</script>
+{% endblock %}

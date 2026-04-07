@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Акт замены ПК{% endblock %}
+{% block content %}
+
+<div class="card p-4">
+  <h3 class="text-center mb-4">Акт замены персонального компьютера</h3>
+
+  <p><strong>Сотрудник:</strong> {{ employee.fcs }}</p>
+  <p><strong>Офис:</strong> {{ office.number }}</p>
+
+  <hr>
+  <h5>Было:</h5>
+  <ul>
+    <li>Сборка: {{ old_assembly.company }}</li>
+    <li>Серийный номер: {{ old_serial_number }}</li>
+  </ul>
+
+  <h5>Стало:</h5>
+  <ul>
+    <li>Сборка: {{ new_assembly.company }}</li>
+    <li>Серийный номер: {{ pc.serial_number }}</li>
+  </ul>
+
+  <hr>
+  <div class="mt-4 d-flex justify-content-between">
+    <button onclick="window.print()" class="btn btn-secondary">
+      Печать
+    </button>
+    <a href="/pcs" class="btn btn-primary">К списку ПК</a>
+  </div>
+</div>
+
+{% endblock %}

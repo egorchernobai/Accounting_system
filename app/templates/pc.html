@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Компьютеры{% endblock %}
+{% block content %}
+<h1>Компьютеры</h1>
+
+<div class="form-check mb-3">
+  <input class="form-check-input" type="checkbox" value="" id="show-old-only">
+  <label class="form-check-label" for="show-old-only">
+    Показывать только старые ПК
+  </label>
+</div>
+
+<table class="table table-striped">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Сотрудник</th>
+      <th>Офис</th>
+      <th>Сборка</th>
+      <th>Дата покупки</th>
+      <th>Цена</th>
+      <th>Серийный номер</th>
+      <th>Действия</th>
+    </tr>
+  </thead>
+  <tbody id="pc-table-body"></tbody>
+</table>
+
+<script>
+async function fetchPCs() {
+  const showOld = document.getElementById('show-old-only').checked;
+  const url = showOld ? '/api/old_pcs' : '/api/pcs';
+
+  const res = await fetch(url);
+  const pcs = await res.json();
+  const tbody = document.getElementById('pc-table-body');
+  tbody.innerHTML = '';
+
+  pcs.forEach(pc => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${pc.id}</td>
+      <td>${pc.employee_name}</td>
+      <td>${pc.office_number}</td>
+      <td>${pc.assemble_id}</td>
+      <td>${pc.purchase_date || ''}</td>
+      <td>${pc.price || ''}</td>
+      <td>${pc.serial_number || ''}</td>
+      <td>
+  <a class="btn btn-warning btn-sm" href="/pcs/${pc.id}/replace">
+    Заменить
+  </a>
+  <button class="btn btn-danger btn-sm" onclick="deletePC(${pc.id})">
+    Удалить
+  </button>
+</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+async function deletePC(id) {
+  if(!confirm('Вы уверены, что хотите удалить этот компьютер?')) return;
+
+  await fetch('/api/pcs/' + id, { method: 'DELETE' });
+  fetchPCs();
+}
+
+// Переключение галочки
+document.getElementById('show-old-only').addEventListener('change', fetchPCs);
+
+// Инициализация
+fetchPCs();
+</script>
+{% endblock %}
